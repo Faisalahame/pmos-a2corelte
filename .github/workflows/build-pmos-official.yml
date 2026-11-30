@@ -28,7 +28,7 @@ jobs:
 
       - name: Get pmbootstrap
         run: |
-          git clone --depth=1 https://gitlab.com/postmarketOS/pmbootstrap.git "$HOME/pmbootstrap"
+          git clone --depth=1 https://gitlab.postmarketos.org/postmarketOS/pmbootstrap.git "$HOME/pmbootstrap"
           mkdir -p "$HOME/.local/bin"
           ln -sf "$HOME/pmbootstrap/pmbootstrap.py" "$HOME/.local/bin/pmbootstrap"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
@@ -36,7 +36,7 @@ jobs:
       - name: Get pmaports (edge/master, where the testing devices live)
         run: |
           mkdir -p "$HOME/.local/var/pmbootstrap/cache_git"
-          git clone --depth=1 https://gitlab.com/postmarketOS/pmaports.git \
+          git clone --depth=1 https://gitlab.postmarketos.org/postmarketOS/pmaports.git \
             "$HOME/.local/var/pmbootstrap/cache_git/pmaports"
 
       - name: Configure pmbootstrap
