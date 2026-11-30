@@ -1,6 +1,6 @@
 name: build-pmos-official
 
-# Builds the OFFICIAL postmarketOS samsung-a2corelte port (pmaports, testing)
+# Builds the OFFICIAL postmarketOS samsung-exynos7 port (pmaports, testing)
 # as a TWRP-flashable recovery zip. Nothing device-specific is patched here.
 
 on:
@@ -42,12 +42,13 @@ jobs:
       - name: Configure pmbootstrap
         run: |
           yes '' | pmbootstrap --details-to-stdout init
-          pmbootstrap config device samsung-a2corelte
+          pmbootstrap config device samsung-exynos7
+          pmbootstrap config kernel exynos7870
           pmbootstrap config ui "${{ inputs.ui }}"
           pmbootstrap config user user
           pmbootstrap config
-          ls "$HOME/.local/var/pmbootstrap/cache_git/pmaports/device/"*/ | grep -x "device-samsung-a2corelte" \
-            || echo "WARNING: device-samsung-a2corelte not found in this pmaports checkout"
+          ls "$HOME/.local/var/pmbootstrap/cache_git/pmaports/device/"*/ | grep -x "device-samsung-exynos7" \
+            || echo "WARNING: device-samsung-exynos7 not found in this pmaports checkout"
 
       - name: Build recovery zip
         run: |
