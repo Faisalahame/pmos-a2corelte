@@ -1,0 +1,78 @@
+name: build-pmos-official
+
+# Builds the OFFICIAL postmarketOS samsung-a2corelte port (pmaports, testing)
+# as a TWRP-flashable recovery zip. Nothing device-specific is patched here.
+
+on:
+  workflow_dispatch:
+    inputs:
+      ui:
+        description: "UI (console, phosh, sxmo-de-sway, ...). Start with console: it is small"
+        default: "console"
+      partition:
+        description: "Install partition (system = ~1.2GB, data = userdata, much bigger)"
+        default: "system"
+      password:
+        description: "Login password for user 'user' (not secure, change it later)"
+        default: "147147"
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - name: Install host dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y git python3 openssl util-linux qemu-user-static
+
+      - name: Get pmbootstrap
+        run: |
+          git clone --depth=1 https://gitlab.com/postmarketOS/pmbootstrap.git "$HOME/pmbootstrap"
+          mkdir -p "$HOME/.local/bin"
+          ln -sf "$HOME/pmbootstrap/pmbootstrap.py" "$HOME/.local/bin/pmbootstrap"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Get pmaports (edge/master, where the testing devices live)
+        run: |
+          mkdir -p "$HOME/.local/var/pmbootstrap/cache_git"
+          git clone --depth=1 https://gitlab.com/postmarketOS/pmaports.git \
+            "$HOME/.local/var/pmbootstrap/cache_git/pmaports"
+
+      - name: Configure pmbootstrap
+        run: |
+          yes '' | pmbootstrap --details-to-stdout init
+          pmbootstrap config device samsung-a2corelte
+          pmbootstrap config ui "${{ inputs.ui }}"
+          pmbootstrap config user user
+          pmbootstrap config
+          ls "$HOME/.local/var/pmbootstrap/cache_git/pmaports/device/"*/ | grep -x "device-samsung-a2corelte" \
+            || echo "WARNING: device-samsung-a2corelte not found in this pmaports checkout"
+
+      - name: Build recovery zip
+        run: |
+          EXTRA=""
+          if [ "${{ inputs.partition }}" != "system" ]; then
+            EXTRA="--recovery-install-partition=${{ inputs.partition }}"
+          fi
+          pmbootstrap -y install --zap --password "${{ inputs.password }}" \
+            --android-recovery-zip $EXTRA
+          pmbootstrap export
+          ls -lh /tmp/postmarketOS-export/
+
+      - name: Upload zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: pmos-a2corelte
+          path: /tmp/postmarketOS-export/*.zip
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload log (always)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pmbootstrap-log
+          path: ~/.local/var/pmbootstrap/log.txt
+          if-no-files-found: ignore
+          retention-days: 7
